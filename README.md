@@ -64,7 +64,7 @@ Testovací data 2024–2026, tip = N jezdců s nejvyšší pravděpodobností v 
 |---|---|---|---|---|
 | **baseline: startovní pozice** | **0,687** | 0,928 | 0,791 | 0,852 |
 | náhodný les | 0,677 | **0,946** | 0,794 | **0,875** |
-| SVM (RBF) | 0,656 | 0,939 | **0,798** | 0,870 |
+| SVM (RBF) | 0,662 | 0,939 | **0,798** | 0,870 |
 | SVM (lineární) | 0,651 | 0,936 | 0,797 | 0,860 |
 | rozhodovací strom | 0,662 | 0,939 | 0,774 | 0,861 |
 | logistická regrese | 0,651 | 0,936 | 0,788 | 0,868 |
