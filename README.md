@@ -1,16 +1,89 @@
-# 🏎️ Predikce pódia ve Formuli 1 – semestrální projekt SU
+# Predikce pódia ve Formuli 1 – semestrální projekt SU
 
-**Rozhodovací problém:** Skončí jezdec v závodě na pódiu (1.–3. místo), když známe jen informace dostupné **před startem**: kvalifikaci, formu z předchozích závodů, tým a trať?
+Semestrální projekt do předmětu Strojové učení (PEF MENDELU). Používáme jen techniky z přednášek a cvičení.
 
-- **Typ úlohy:** učení s učitelem, binární klasifikace (pódium ano/ne)
-- **Instance:** jeden jezdec v jednom závodě (~5 000 instancí za 2014–2026)
-- **Data:** [Jolpica F1 API](https://github.com/jolpica/jolpica-f1) (nástupce Ergast), JSON převedený na CSV
-- **Rozdělení dat (podle času, ne náhodně):** trénink 2014–2023, validace 2024–2025, test 2026
-- **Úprava původní úlohy:** (a) pódium → body (top 10), (b) test na sezóně 2026 s novými pravidly: jak model zvládne změnu problému (*concept drift*)
+**Rozhodovací problém:** skončí jezdec v závodě na pódiu (1.–3. místo), když známe jen informace dostupné **před startem**, tedy kvalifikaci, formu z předchozích závodů, sílu týmu a trať?
 
-## Spuštění
+- **Typ úlohy:** učení s učitelem, binární klasifikace (pódium ano/ne). Instance je jeden jezdec v jednom závodě.
+- **Úprava úlohy:** cíl „body“, tedy dojezd do 10. místa (`points_finish`).
+- **Rozdělení dat podle času, ne náhodně:** trénink 2014–2023, test 2024–2026. Křížová validace `GroupKFold(5)` po sezónách.
+- **Test na skutečné budoucnosti:** modely natrénované na datech k 17. 10. 2026 tipují posledních 6 závodů sezóny 2026.
+
+## Data
+
+- **Zdroj:** [Jolpica F1 API](https://github.com/jolpica/jolpica-f1) (nástupce Ergast), JSON převedený na CSV, sezóny 2014–2026.
+- **Data jsou zafixovaná k 17. 10. 2026**, tedy po 17 z 23 závodů sezóny 2026. Obsahují 275 závodů v kalendáři, 5 479 výsledků a 5 458 kvalifikací. Na pódiu je 14,7 % instancí (nevyvážené třídy).
+- **Zbývajících 6 závodů** (kola 18–23: USA, Mexiko, Brazílie, Las Vegas, Katar, Abú Zabí) je v samostatném souboru `data/zbyvajici_zavody_2026.csv`. Data jsou přepsaná z oficiálních výsledků formula1.com (kola 18–22 i z crash.net), protože API nebylo dostupné.
+- **Zafixovaná CSV se nepřepisují.** V `Stazeni_dat.ipynb` musí zůstat `REFRESH_CURRENT = False`.
+
+## Notebooky (v pořadí spouštění)
+
+Všechny jsou ve složce `notebooks/`.
+
+| # | notebook | co dělá | hlavní výsledek |
+|---|---|---|---|
+| 1 | `Stazeni_dat.ipynb` | stažení z API (s cache v `data/raw/json/`) a převod JSON → CSV | `races.csv`, `results.csv`, `qualifying.csv` |
+| 2 | `Analyza_a_priprava.ipynb` | EDA, čištění (statusy, přejmenované týmy, start z boxů), chybějící a odlehlé hodnoty, 11 odvozených atributů se `shift(1)`, multikolinearita | `features.csv` (17 atributů); startovní pozice je nejsilnější prediktor |
+| 3 | `Modelovani.ipynb` | baseline, logistická regrese, rozhodovací strom (Gini/entropie, prořezávání), pravidlo „top 3 v závodě“ | žádný model nepřekonal baseline „start ≤ 3“ (F1 0,687) |
+| 4 | `Dalsi_modely_a_shlukovani.ipynb` | k-NN (normalizace, volba *k*), náhodný les, K-Means tratí | náhodný les má nejvyšší ROC AUC (0,946); 3 skupiny tratí |
+| 5 | `Uprava_ulohy.ipynb` | úprava úlohy na cíl „body“ (top 10) | náhodný les jako první model těsně nad baselinem (0,794 vs. 0,791) |
+| 6 | `Bayes_SVM_PCA.ipynb` | naivní Bayes (Gauss, diskretizovaný), SVM (lineární, RBF), PCA, srovnání všech modelů | u bodů je nejlepší SVM RBF (0,798); 2 hlavní komponenty ≈ 17 atributů |
+| 7 | `Predikce_2026.ipynb` | tipy uložených modelů na 6 závodů po 17. 10., bez přeučení | pódium: baseline 9/18, nejlepší model 11/18; body: 48/60 vs. 51/60 |
+
+## Složky
+
+- `data/`
+  - `races.csv`, `results.csv`, `qualifying.csv`: zafixovaná data z API,
+  - `raw/json/`: původní odpovědi API ze 17. 10. 2026, ze kterých `Stazeni_dat.ipynb` skládá CSV (proto jsou v gitu),
+  - `features.csv`: tabulka pro modelování (výstup notebooku 2),
+  - `trate_shluky.csv`: shluky tratí z K-Means (výstup notebooku 4),
+  - `zbyvajici_zavody_2026.csv`: kvalifikace a výsledky kol 18–23.
+- `models/`: uložené modely `*_2026-10-17.joblib`. Bez předpony jsou modely pro pódium, s předponou `top10_` modely pro body. Každý soubor obsahuje model (sklearn `Pipeline`) a seznam vstupních atributů.
+- `dokumentace/`: podklady k dokumentaci.
+
+## Jak spustit
+
+Projekt používá Python 3.13 a virtuální prostředí `.venv` v kořeni repozitáře.
+
 ```bash
+python3.13 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 jupyter notebook
 ```
-Nejdřív spusť `notebooks/00_Stazeni_dat.ipynb`: stáhne data do `data/`, trvá pár minut. Potom notebooky spouštěj postupně podle čísel.
+
+`requirements.txt` obsahuje přesné verze, se kterými notebooky běžely (mimo jiné pandas 3.0.6, scikit-learn 1.9.1, seaborn 0.13.2, matplotlib 3.11.2, scipy 1.18.1). Uložené modely je potřeba načítat se stejnou verzí scikit-learn.
+
+Notebook musí běžet s kernelem z `.venv`. Ověříš to v buňce příkazem `import sys; print(sys.executable)`: výstup musí končit na `.venv/bin/python`. Data jsou v repozitáři, takže notebook 1 není nutné spouštět.
+
+## Výsledky
+
+Testovací data 2024–2026, tip = N jezdců s nejvyšší pravděpodobností v závodě (`Bayes_SVM_PCA.ipynb`):
+
+| model | F1 pódium | ROC AUC pódium | F1 body | ROC AUC body |
+|---|---|---|---|---|
+| **baseline: startovní pozice** | **0,687** | 0,928 | 0,791 | 0,852 |
+| náhodný les | 0,677 | **0,946** | 0,794 | **0,875** |
+| SVM (RBF) | 0,656 | 0,939 | **0,798** | 0,870 |
+| SVM (lineární) | 0,651 | 0,936 | 0,797 | 0,860 |
+| rozhodovací strom | 0,662 | 0,939 | 0,774 | 0,861 |
+| logistická regrese | 0,651 | 0,936 | 0,788 | 0,868 |
+| k-NN | 0,615 | 0,936 | 0,789 | 0,872 |
+| naivní Bayes (diskretizovaný) | 0,656 | 0,933 | 0,771 | 0,855 |
+| naivní Bayes (Gauss) | 0,600 | 0,920 | 0,771 | 0,848 |
+
+Test na 6 závodech po 17. 10. 2026 (`Predikce_2026.ipynb`, počet správně tipovaných jezdců):
+
+| model | pódium (z 18) | body (z 60) |
+|---|---|---|
+| baseline: startovní pozice | 9 | 48 |
+| nejlepší model (naivní Bayes, diskretizovaný) | 11 | 51 |
+| náhodný les | 8 | 50 |
+
+## Hlavní zjištění
+
+- **U pódia žádný model nepřekonal baseline „start ≤ 3“** (F1 0,687). Kvalifikace obsahuje skoro všechno, co se dá před startem vědět, zbytek je náhoda (nehody, poruchy). Modely lépe řadí jezdce podle šance (vyšší ROC AUC), ale tip „první tři na startu“ v F1 nepřekonají.
+- **U bodů modely baseline těsně překonaly** (SVM RBF 0,798, náhodný les 0,794 vs. 0,791). Ve středu pole forma a síla týmu přidávají informaci, kterou startovní pozice nemá. V sezóně 2026 s novými pravidly je rozdíl větší (náhodný les 0,776 vs. 0,741).
+- **Test na skutečné budoucnosti to potvrdil:** u bodů je šest z osmi modelů nad baselinem. U pódia jsou rozdíly 1–2 jezdci z 18, tedy v mezích náhody.
+- **Rozdíly mezi algoritmy jsou malé.** PCA ukázala, že data jsou „nízkorozměrná“: první komponenta je rychlost auta a jezdce a tu nejpříměji měří startovní pozice.
+- **Accuracy u nevyvážených tříd zavádí** (model „vždy ne“ má 85 %), proto hodnotíme pomocí F1, ROC AUC a matice záměn.

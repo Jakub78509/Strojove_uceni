@@ -1,0 +1,12 @@
+# Prostředí Pythonu a IDE
+.venv/
+.idea/
+__pycache__/
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
+
+# data/raw/ záměrně NENÍ ignorované: jsou to odpovědi API zafixované k 17. 10. 2026,
+# ze kterých Stazeni_dat.ipynb skládá CSV. Bez nich by notebook stáhl nová data
+# a zafixovaná CSV přepsal.
