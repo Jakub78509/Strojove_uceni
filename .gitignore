@@ -10,3 +10,7 @@ __pycache__/
 # data/raw/ záměrně NENÍ ignorované: jsou to odpovědi API zafixované k 17. 10. 2026,
 # ze kterých Stazeni_dat.ipynb skládá CSV. Bez nich by notebook stáhl nová data
 # a zafixovaná CSV přepsal.
+
+# Dokumentace se píše v Overleafu, pracovní verze necommitujeme.
+# Už commitnuté soubory (xdipp.sty, kriteria_docenta.png) zůstávají v gitu.
+dokumentace/
