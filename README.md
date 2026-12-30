@@ -23,10 +23,10 @@ Všechny jsou ve složce `notebooks/`.
 | # | notebook | co dělá | hlavní výsledek |
 |---|---|---|---|
 | 1 | `Stazeni_dat.ipynb` | stažení z API (s cache v `data/raw/json/`) a převod JSON → CSV | `races.csv`, `results.csv`, `qualifying.csv` |
-| 2 | `Analyza_a_priprava.ipynb` | EDA, čištění (statusy, přejmenované týmy, start z boxů), chybějící a odlehlé hodnoty, 11 odvozených atributů se `shift(1)`, multikolinearita | `features.csv` (17 atributů); startovní pozice je nejsilnější prediktor |
+| 2 | `Analyza_a_priprava.ipynb` | EDA, čištění (statusy, přejmenované týmy, start z boxů), chybějící a odlehlé hodnoty, 11 odvozených atributů se `shift(1)`, multikolinearita | `features.csv` (17 atributů); nejsilnější vztah k pódiu mají startovní pozice a podíl pódií |
 | 3 | `Modelovani.ipynb` | baseline, logistická regrese, rozhodovací strom (Gini/entropie, prořezávání), pravidlo „top 3 v závodě“ | žádný model nepřekonal baseline „start ≤ 3“ (F1 0,687) |
 | 4 | `Dalsi_modely_a_shlukovani.ipynb` | k-NN (normalizace, volba *k*), náhodný les, K-Means tratí | náhodný les má nejvyšší ROC AUC (0,946); 3 skupiny tratí |
-| 5 | `Uprava_ulohy.ipynb` | úprava úlohy na cíl „body“ (top 10) | náhodný les jako první model těsně nad baselinem (0,794 vs. 0,791) |
+| 5 | `Uprava_ulohy.ipynb` | úprava úlohy na cíl „body“ (top 10) | u bodů jsou modely na úrovni baselinu (náhodný les a k-NN 0,792 vs. 0,791) |
 | 6 | `Bayes_SVM_PCA.ipynb` | naivní Bayes (Gauss, diskretizovaný), SVM (lineární, RBF), PCA, srovnání všech modelů | u bodů je nejlepší SVM RBF (0,798); 2 hlavní komponenty ≈ 17 atributů |
 | 7 | `Ensembly_a_shlukovani.ipynb` | AdaBoost, gradient boosting, soft voting (přednáška 09), silueta shluků tratí (přednáška 10), srovnání všech 10 modelů | ani boosting u pódia baseline prakticky nepřekonal (AdaBoost 135 vs. 134 trefených ze 195); silueta 0,21–0,24 pro všechna K |
 | 8 | `Predikce_2026.ipynb` | tipy uložených modelů na 6 závodů po 17. 10., bez přeučení | pódium: baseline 9/18, nejlepší model 11/18; body: 48/60 vs. 51/60 |
@@ -64,17 +64,17 @@ Testovací data 2024–2026, tip = N jezdců s nejvyšší pravděpodobností v 
 | model | F1 pódium | ROC AUC pódium | F1 body | ROC AUC body |
 |---|---|---|---|---|
 | **baseline: startovní pozice** | 0,687 | 0,928 | 0,791 | 0,852 |
-| náhodný les | 0,677 | 0,946 | 0,794 | **0,875** |
-| SVM (RBF) | 0,662 | 0,939 | **0,798** | 0,870 |
-| SVM (lineární) | 0,651 | 0,936 | 0,797 | 0,860 |
+| náhodný les | 0,677 | **0,946** | 0,792 | **0,874** |
+| SVM (RBF) | 0,656 | 0,939 | **0,798** | 0,870 |
+| SVM (lineární) | 0,651 | 0,936 | 0,794 | 0,851 |
 | rozhodovací strom | 0,662 | 0,939 | 0,774 | 0,861 |
 | logistická regrese | 0,651 | 0,936 | 0,788 | 0,868 |
-| k-NN | 0,615 | 0,936 | 0,789 | 0,872 |
+| k-NN | 0,615 | 0,936 | 0,792 | 0,873 |
 | naivní Bayes (diskretizovaný) | 0,656 | 0,933 | 0,771 | 0,855 |
 | naivní Bayes (Gauss) | 0,600 | 0,920 | 0,771 | 0,848 |
 | AdaBoost | **0,692** | 0,944 | 0,783 | 0,868 |
-| gradient boosting | 0,682 | **0,947** | 0,788 | 0,873 |
-| soft voting (5 modelů) | 0,667 | 0,943 | 0,786 | 0,871 |
+| gradient boosting | 0,677 | 0,943 | 0,788 | 0,873 |
+| soft voting (5 modelů) | 0,667 | 0,942 | 0,785 | 0,871 |
 
 Test na 6 závodech po 17. 10. 2026 (`Predikce_2026.ipynb`, počet správně tipovaných jezdců):
 
@@ -82,13 +82,15 @@ Test na 6 závodech po 17. 10. 2026 (`Predikce_2026.ipynb`, počet správně tip
 |---|---|---|
 | baseline: startovní pozice | 9 | 48 |
 | nejlepší model (naivní Bayes, diskretizovaný) | 11 | 51 |
+| gradient boosting | 9 | 51 |
 | náhodný les | 8 | 50 |
+| obě SVM | 10 | 47 |
 
 ## Hlavní zjištění
 
 - **U pódia žádný model baseline „start ≤ 3“ (F1 0,687) významně nepřekonal.** Nejblíž je AdaBoost s rozdílem jednoho jezdce. Kvalifikace obsahuje skoro všechno, co se dá před startem vědět, zbytek je náhoda (nehody, poruchy). Modely lépe řadí jezdce podle šance (vyšší ROC AUC), ale tip „první tři na startu“ v F1 nepřekonají.
-- **U bodů modely baseline těsně překonaly** (SVM RBF 0,798, náhodný les 0,794 vs. 0,791). Ve středu pole forma a síla týmu přidávají informaci, kterou startovní pozice nemá. V sezóně 2026 s novými pravidly je rozdíl větší (náhodný les 0,776 vs. 0,741).
-- **Test na skutečné budoucnosti to potvrdil:** u bodů je šest z osmi modelů nad baselinem. U pódia jsou rozdíly 1–2 jezdci z 18, tedy v mezích náhody.
-- **Ani boosting u pódia baseline významně nepřekonal.** AdaBoost má F1 0,692 vs. 0,687, ale to je 135 vs. 134 trefených jezdců ze 195, tedy jeden jezdec. Soft voting nepomohl, protože se modely v pořadí jezdců shodují z 87–99 % a dělají stejné chyby.
+- **U bodů jsou modely na úrovni baselinu** (SVM RBF 0,798, náhodný les 0,792 vs. 0,791). Je to rozdíl 1–5 trefených jezdců ze 650, tedy v mezích náhody, a pravidlo „prvních deset v kvalifikaci“ trefí stejně (520). Výrazněji se modely uplatnily jen v sezóně 2026 s novými pravidly (náhodný les 0,771 vs. 0,741).
+- **Test na skutečné budoucnosti:** u bodů je osm z deseti modelů nad baselinem, obě SVM ale pod ním. U pódia jsou rozdíly 1–2 jezdci z 18. Vše je v mezích náhody.
+- **Ani boosting u pódia baseline významně nepřekonal.** AdaBoost má F1 0,692 vs. 0,687, ale to je 135 vs. 134 trefených jezdců ze 195, tedy jeden jezdec. Soft voting nepomohl, protože Spearmanova korelace pravděpodobností modelů je 0,88–0,99, takže dělají stejné chyby.
 - **Rozdíly mezi algoritmy jsou malé.** PCA ukázala, že data jsou „nízkorozměrná“: první komponenta je rychlost auta a jezdce a tu nejpříměji měří startovní pozice.
 - **Accuracy u nevyvážených tříd zavádí** (model „vždy ne“ má 85 %), proto hodnotíme pomocí F1, ROC AUC a matice záměn.
