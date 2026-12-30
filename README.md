@@ -55,7 +55,7 @@ jupyter notebook
 
 `requirements.txt` obsahuje přesné verze, se kterými notebooky běžely (mimo jiné pandas 3.0.6, scikit-learn 1.9.1, seaborn 0.13.2, matplotlib 3.11.2, scipy 1.18.1). Uložené modely je potřeba načítat se stejnou verzí scikit-learn.
 
-Notebook musí běžet s kernelem z `.venv`. Ověříš to v buňce příkazem `import sys; print(sys.executable)`: výstup musí končit na `.venv/bin/python`. Data jsou v repozitáři, takže notebook 1 není nutné spouštět.
+Notebook musí běžet s kernelem z `.venv`. Ověřit to jde v buňce příkazem `import sys; print(sys.executable)`: výstup musí končit na `.venv/bin/python`. Data jsou v repozitáři, takže notebook 1 není nutné spouštět.
 
 ## Výsledky
 
@@ -89,6 +89,6 @@ Test na 6 závodech po 17. 10. 2026 (`Predikce_2026.ipynb`, počet správně tip
 - **U pódia žádný model baseline „start ≤ 3“ (F1 0,687) významně nepřekonal.** Nejblíž je AdaBoost s rozdílem jednoho jezdce. Kvalifikace obsahuje skoro všechno, co se dá před startem vědět, zbytek je náhoda (nehody, poruchy). Modely lépe řadí jezdce podle šance (vyšší ROC AUC), ale tip „první tři na startu“ v F1 nepřekonají.
 - **U bodů modely baseline těsně překonaly** (SVM RBF 0,798, náhodný les 0,794 vs. 0,791). Ve středu pole forma a síla týmu přidávají informaci, kterou startovní pozice nemá. V sezóně 2026 s novými pravidly je rozdíl větší (náhodný les 0,776 vs. 0,741).
 - **Test na skutečné budoucnosti to potvrdil:** u bodů je šest z osmi modelů nad baselinem. U pódia jsou rozdíly 1–2 jezdci z 18, tedy v mezích náhody.
-- **Ani boosting pódium nerozluskl.** AdaBoost má F1 0,692 vs. 0,687, ale to je 135 vs. 134 trefených jezdců ze 195, tedy jeden jezdec. Soft voting nepomohl, protože se modely v pořadí jezdců shodují z 87–99 % a dělají stejné chyby.
+- **Ani boosting u pódia baseline významně nepřekonal.** AdaBoost má F1 0,692 vs. 0,687, ale to je 135 vs. 134 trefených jezdců ze 195, tedy jeden jezdec. Soft voting nepomohl, protože se modely v pořadí jezdců shodují z 87–99 % a dělají stejné chyby.
 - **Rozdíly mezi algoritmy jsou malé.** PCA ukázala, že data jsou „nízkorozměrná“: první komponenta je rychlost auta a jezdce a tu nejpříměji měří startovní pozice.
 - **Accuracy u nevyvážených tříd zavádí** (model „vždy ne“ má 85 %), proto hodnotíme pomocí F1, ROC AUC a matice záměn.

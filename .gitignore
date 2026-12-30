@@ -12,5 +12,6 @@ __pycache__/
 # a zafixovaná CSV přepsal.
 
 # Dokumentace se píše v Overleafu, pracovní verze necommitujeme.
-# Už commitnuté soubory (xdipp.sty, kriteria_docenta.png) zůstávají v gitu.
+# Už commitnutý soubor xdipp.sty zůstává v gitu.
 dokumentace/
+docs/
